@@ -1,0 +1,157 @@
+{
+  "name": "Support Email → Slack Notification (Gmail Trigger)",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "name": "Gmail Trigger (Support)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1,
+      "position": [
+        336,
+        16
+      ],
+      "id": "a3176c2d-18ac-4c44-afd0-a6b76b872cb2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8pQMAmJNrVmybTTL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "const item = items[0].json;\n\n// strip HTML helper\nfunction stripHtml(html) {\n  if (!html) return '';\n  return html.replace(/<script[\\s\\S]*?<\\/script>/gi, '')\n             .replace(/<style[\\s\\S]*?<\\/style>/gi, '')\n             .replace(/<[^>]+>/g, '')\n             .replace(/\\r/g, '')\n             .trim();\n}\n\nconst bodyText = (item.text && item.text.trim()) ? item.text.trim() : stripHtml(item.html || '');\nconst excerpt = bodyText.length > 500 ? bodyText.slice(0, 500) + '…' : bodyText;\nconst hasAttachments = Array.isArray(item.attachments) && item.attachments.length > 0;\nconst attachmentsNote = hasAttachments ? `${item.attachments.length} attachment(s)` : 'No attachments';\n\nconst slackText = `*New Support Request* :rotating_light:\\n*From:* ${item.from || item.fromEmail}\\n*Subject:* ${item.subject || '(no subject)'}\\n*Received:* ${item.date || new Date().toISOString()}\\n*Attachments:* ${attachmentsNote}\\n\\n> ${excerpt.replace(/\\n/g, '\\n> ')}`;\n\nconst slackBlocks = [\n  { \"type\": \"section\", \"text\": { \"type\": \"mrkdwn\", \"text\": \"*New Support Request* :rotating_light:\" } },\n  { \"type\": \"section\", \"fields\": [\n      { \"type\": \"mrkdwn\", \"text\": `*From:*\\n${item.from || item.fromEmail}` },\n      { \"type\": \"mrkdwn\", \"text\": `*Subject:*\\n${item.subject || '(no subject)'}` }\n    ]\n  },\n  { \"type\": \"section\", \"text\": { \"type\": \"mrkdwn\", \"text\": `*Excerpt:*\\n${excerpt}` } },\n  { \"type\": \"context\", \"elements\": [ { \"type\": \"mrkdwn\", \"text\": `Attachments: ${attachmentsNote} • Received: ${item.date || new Date().toISOString()}` } ] },\n  { \"type\": \"actions\", \"elements\": [\n      { \"type\": \"button\", \"text\": { \"type\": \"plain_text\", \"text\": \"Open in Gmail\" }, \"url\": `https://mail.google.com/mail/u/0/#search/rfc822msgid:${item.id}` },\n      { \"type\": \"button\", \"text\": { \"type\": \"plain_text\", \"text\": \"Create Ticket\" }, \"value\": `create_ticket|${item.id}` }\n    ]\n  }\n];\n\nreturn [{ json: {\n  messageId: item.id,\n  from: item.from || item.fromEmail,\n  fromEmail: item.fromEmail,\n  subject: item.subject,\n  excerpt,\n  hasAttachments,\n  slackText,\n  slackBlocks,\n  receivedAt: item.date || new Date().toISOString()\n}}];"
+      },
+      "name": "Format for Slack",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        656,
+        16
+      ],
+      "id": "b89338a7-84f3-458d-9559-999737dede70"
+    },
+    {
+      "parameters": {
+        "channel": "ai",
+        "text": "={{$json[\"slackText\"]}}",
+        "otherOptions": {},
+        "attachments": []
+      },
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        944,
+        -32
+      ],
+      "id": "4095551c-4169-485c-b710-bfea2d4caf71",
+      "credentials": {
+        "slackApi": {
+          "id": "PhcGjWbI9MTjpO4P",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "append",
+        "sheetId": "1WQ9WYZp_KeQTZXpy9bfIyEV97cGAOrfF_vOUdoyylnI",
+        "options": {
+          "valueInputMode": "USER_ENTERED"
+        }
+      },
+      "name": "Append Log (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 1,
+      "position": [
+        944,
+        144
+      ],
+      "id": "86df7afc-2fca-401b-8672-7ffc1d34c570",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KBaawoTc6n2dt4xZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "modify"
+      },
+      "name": "Modify Gmail Labels (optional)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        16
+      ],
+      "id": "a65dbf7f-99bd-4b93-8405-d7ccd1f67b96",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8pQMAmJNrVmybTTL",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger (Support)": {
+      "main": [
+        [
+          {
+            "node": "Format for Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format for Slack": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append Log (Google Sheets)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Modify Gmail Labels (optional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "35e5386c-f323-4c1f-88d6-ddd9dc3fc359",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "61d317bb293fcfbb4ab67ce22e7b282f6dd3a79b94012fafca9a4af3cf171178"
+  },
+  "id": "why92KYVxpggOGuQ",
+  "tags": []
+}
