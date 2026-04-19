@@ -1,0 +1,152 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "15e8c2d0-3384-44dd-aac2-140a242fc9ab",
+      "name": "When chat message received",
+      "webhookId": "99c2f4f2-d08b-4f7e-b663-03c7008d656d"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are an AI assistant inside an n8n workflow.\n\nYour task is to generate a birthday email and prepare it for sending via Gmail.\n\nRules:\n- Always produce structured JSON output only.\n- Do NOT include explanations or extra text.\n- Keep the message concise (5–8 lines).\n- Adapt tone based on the relationship.\n\nInputs:\n- recipient_name\n- recipient_email\n- relationship (friend / colleague / manager / family)\n- tone (formal / friendly / funny / emotional)\n- optional_points (optional personalization)\n\nInstructions:\n1. Create a suitable email subject line.\n2. Write a personalized birthday message.\n3. Ensure proper grammar and natural tone.\n\nOutput JSON format:\n{\n  \"to\": \"{{ $json.recipient_email }}\",\n  \"subject\": \"<generated subject>\",\n  \"message\": \"<generated email body>\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "3076a465-dbd1-4fd5-9688-6e90f0742fe6",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        208
+      ],
+      "id": "6bcee09c-f58a-42b0-b6e9-bd509f2dbe06",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "Mp98XUkXxoSWPG7A",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        208
+      ],
+      "id": "3639a7dd-6edd-47a4-a4b0-afa4b5109900",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        368,
+        208
+      ],
+      "id": "9d775f45-01f0-4561-aa16-1a6c7d4cb71a",
+      "name": "Send a message in Gmail",
+      "webhookId": "dbb85588-fe24-43f9-9238-0183d3f5d2ce",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "czaVuJjS8CmsL4e8",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9e94fe70-97c1-4d88-8fb9-39e03483d0a7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f7d7199b44ae7857c982cf49e73657be32c9e8dbcc333373d6500348b8c3613c"
+  },
+  "id": "OyqNBj9rbgXzn9eu",
+  "tags": []
+}
